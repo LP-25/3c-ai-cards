@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3C 及 AI 觀念翻譯圖鑑</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  html { scroll-behavior: auto; }
+  body {
+    background: #FFFDF7;
+    color: #1A1A1A;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    font-size: 20px;
+    line-height: 1.7;
+  }
+  :focus-visible { outline: 4px solid #0B4F6C; outline-offset: 3px; }
+
+  /* 俐落切換：只位移，不做淡入淡出 */
+  @keyframes pop-in {
+    from { transform: translateY(-24px) scale(0.97); }
+    to   { transform: translateY(0) scale(1); }
+  }
+  .pop-in { animation: pop-in 0.18s steps(4, end) both; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 44px; height: 44px; flex: none;
+    border: 6px solid #D6D3C9; border-top-color: #0B4F6C;
+    border-radius: 50%; animation: spin 0.9s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pop-in, .spinner { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== 頁面一：首頁圖鑑總覽 ==================== -->
+<div id="homeView">
+  <!-- 頂部列 -->
+  <div class="max-w-6xl mx-auto px-4 pt-4 flex justify-end">
+    <button id="settingsBtn" type="button"
+      class="min-h-[48px] px-4 text-[18px] font-bold border-2 border-[#1A1A1A] rounded-lg bg-white hover:bg-[#1A1A1A] hover:text-white">
+      設定 API Key
+    </button>
+  </div>
+
+  <header class="max-w-6xl mx-auto px-4 pt-4 pb-8 text-center">
+    <h1 class="text-[36px] md:text-[48px] font-black leading-tight">3C 及 AI 觀念翻譯圖鑑</h1>
+    <p class="mt-3 text-[22px] text-[#3A3A3A]">用生活中的事，教您看懂手機、網路和新科技</p>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pb-20">
+
+    <!-- 已保存的自訂圖卡區（有提問紀錄時自動顯示） -->
+    <section id="savedSection" class="hidden mb-14" aria-labelledby="savedTitle">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-6 pb-3 border-b-4 border-[#0B4F6C]">
+        <h2 id="savedTitle" class="text-[32px] font-black text-[#0B4F6C]">我問過的圖卡</h2>
+        <span class="text-[20px] font-bold text-[#3A3A3A]">已自動保存在這台電腦或手機裡</span>
+      </div>
+      <div id="savedGrid" class="grid grid-cols-1 md:grid-cols-2 gap-8"></div>
+    </section>
+
+    <!-- 上半部：常見圖鑑 -->
+    <section aria-labelledby="commonTitle">
+      <h2 id="commonTitle" class="text-[32px] font-black mb-6 pb-3 border-b-4 border-[#1A1A1A]">常見的問題</h2>
+      <div id="cardGrid" class="grid grid-cols-1 md:grid-cols-2 gap-8"></div>
+    </section>
+
+    <!-- 下半部：互動提問 -->
+    <section id="askSection" class="mt-16 p-6 md:p-8 bg-white border-4 border-[#1A1A1A] rounded-2xl" aria-labelledby="askTitle">
+      <h2 id="askTitle" class="text-[32px] font-black mb-5">找不到想學的嗎？打字問問看！</h2>
+      <label for="question" class="sr-only">請輸入您想學的問題</label>
+      <textarea id="question" rows="3"
+        class="w-full p-4 text-[24px] leading-snug border-4 border-[#6B6B6B] rounded-xl bg-[#FFFDF7] placeholder:text-[#6B6B6B]"
+        placeholder="例如：什麼是行動支付？"></textarea>
+      <button id="generateBtn" type="button"
+        class="mt-5 w-full min-h-[64px] px-6 text-[26px] font-black text-white bg-[#0B4F6C] rounded-xl border-4 border-[#0B4F6C] hover:bg-[#083A50] disabled:bg-[#6B6B6B] disabled:border-[#6B6B6B] disabled:cursor-not-allowed">
+        幫我翻譯成圖卡
+      </button>
+
+      <div id="loading" class="hidden mt-6 p-5 flex items-center gap-4 bg-[#FFF3C4] border-4 border-[#1A1A1A] rounded-xl" role="status">
+        <div class="spinner"></div>
+        <p class="text-[24px] font-bold">正在請小幫手翻譯與畫圖中，請稍候...</p>
+      </div>
+
+      <div id="errorBox" class="hidden mt-6 p-5 bg-[#FDE2E0] border-4 border-[#9B1C1C] rounded-xl text-[22px] font-bold text-[#7A1212]" role="alert"></div>
+    </section>
+  </main>
+
+  <footer class="text-center pb-10 text-[18px] text-[#3A3A3A]">3C 及 AI 觀念翻譯圖鑑</footer>
+</div>
+
+<!-- ==================== 頁面二：專屬解答頁面 ==================== -->
+<div id="detailView" class="hidden max-w-3xl mx-auto px-4 pt-6 pb-20">
+  <!-- 頂部返回與管理列 -->
+  <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <button id="backTopBtn" type="button"
+      class="min-h-[60px] px-6 text-[24px] font-black text-[#1A1A1A] bg-white border-4 border-[#1A1A1A] rounded-xl hover:bg-[#1A1A1A] hover:text-white">
+      ← 返回首頁圖鑑
+    </button>
+    <button id="deleteDetailBtn" type="button"
+      class="hidden min-h-[56px] px-5 text-[20px] font-bold text-[#7A1212] bg-white border-4 border-[#9B1C1C] rounded-xl hover:bg-[#FDE2E0]">
+      刪除這張圖卡
+    </button>
+  </div>
+
+  <!-- 單張大圖卡容器 -->
+  <div id="detailCardContainer"></div>
+
+  <!-- 底部返回按鈕 -->
+  <div class="mt-8">
+    <button id="backBottomBtn" type="button"
+      class="w-full min-h-[64px] px-6 text-[26px] font-black text-white bg-[#0B4F6C] rounded-xl border-4 border-[#0B4F6C] hover:bg-[#083A50]">
+      ← 看完了，返回首頁圖鑑
+    </button>
+  </div>
+</div>
+
+<!-- ==================== API Key 對話框 ==================== -->
+<div id="keyModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
+  <div class="w-full max-w-xl bg-white border-4 border-[#1A1A1A] rounded-2xl p-6">
+    <h2 id="keyTitle" class="text-[28px] font-black mb-3">請輸入 Gemini API Key</h2>
+    <p class="text-[20px] mb-4">金鑰只會存在這台電腦或手機的瀏覽器裡，不會寫進網頁程式碼。</p>
+    <label for="keyInput" class="sr-only">Gemini API Key</label>
+    <input id="keyInput" type="password" autocomplete="off"
+      class="w-full min-h-[56px] px-4 text-[22px] border-4 border-[#6B6B6B] rounded-xl" placeholder="貼上您的 API Key">
+    <label class="mt-3 flex items-center gap-3 text-[20px] cursor-pointer">
+      <input id="showKey" type="checkbox" class="w-6 h-6"> 顯示金鑰
+    </label>
+    <div class="mt-6 flex flex-col sm:flex-row gap-3">
+      <button id="keySave" type="button" class="min-h-[56px] flex-1 px-4 text-[22px] font-black text-white bg-[#0B4F6C] rounded-xl">儲存</button>
+      <button id="keyCancel" type="button" class="min-h-[56px] flex-1 px-4 text-[22px] font-bold bg-white border-4 border-[#1A1A1A] rounded-xl">取消</button>
+      <button id="keyClear" type="button" class="min-h-[56px] px-4 text-[20px] font-bold text-[#7A1212] border-4 border-[#9B1C1C] rounded-xl">清除金鑰</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   預設圖卡資料：完全保留 index_3.html 的四張 webp 圖片與文字內容
+   ============================================================ */
+const defaultCards = [
+  {
+    "question": "什麼是 AI（人工智慧）？",
+    "title": "手機裡的萬事通幫手",
+    "metaphor": "就像一位看過很多書、熱心又聰明的里長伯住在手機裡，不管問食譜或問路，他都能馬上幫你想辦法。",
+    "steps": [
+      "打開手機小幫手，準備好你想問的事情。",
+      "用講話或打字問他，像問今晚煮什麼好。",
+      "他會馬上想出好點子，親切地回答你。"
+    ],
+    image: "image.webp"
+  },
+  {
+    "question": "怎麼用 LINE 傳照片給家人？",
+    "title": "寄照片給家人看",
+    "metaphor": "就像把洗好的相片放進信封裡，不用出門去郵局，輕輕一點就能馬上寄到家人手上。",
+    "steps": [
+      "打開LINE，點一下你想寄給哪位家人。",
+      "點左下角有小山圖案的方框，挑好照片。",
+      "再點右下角的紙飛機，照片就寄出去囉！"
+    ],
+    image: "image (1).webp"
+  },
+  {
+    "question": "什麼是雲端發票？",
+    "title": "會自動對獎的發票箱",
+    "metaphor": "就像在手機裡放了一個安全又整齊的發票箱，買東西不用印紙張、不怕弄丟，時間到還會自動對獎。",
+    "steps": [
+      "結帳時打開手機，給店員刷一下條碼。",
+      "聽到嗶一聲，發票就放進你的發票箱了。",
+      "時間到會自動幫你對獎，中獎還會通知！"
+    ],
+    image: "image (2).webp"
+  },
+  {
+    "question": "怎麼用智慧電視看 YouTube？",
+    "title": "用大電視隨心看節目",
+    "metaphor": "就像以前轉收音機選台一樣，只是這台更厲害，想看歌仔戲或聽老歌，不用等時間就能馬上點來看。",
+    "steps": [
+      "拿起遙控器打開電視，找紅底白三角形圖案。",
+      "用遙控器方向鍵移過去，按中間圓鈕點開。",
+      "挑想看的節目或點放大鏡找，按一下就播囉！"
+    ],
+    image: "image (3).webp"
+  }
+];
+
+/* ---------- 工具與本機儲存函式 ---------- */
+const KEY_NAME = "gemini_api_key";
+const SAVED_CARDS_KEY = "saved_3c_cards";
+const $ = (id) => document.getElementById(id);
+
+const SYSTEM_PROMPT = '你是一位專門教台灣長輩使用 3C 與認識新科技的親切晚輩。禁用任何科技專有名詞，必須用台灣日常生活經驗比喻，步驟控制在 3 步以內（每步不超過 25 字）。同時產出英文生圖指令 image_prompt（極簡扁平插畫、單一主體、純白背景、無任何文字）。請只輸出純 JSON 格式：{"title": "", "metaphor": "", "steps": ["", "", ""], "image_prompt": ""}';
+
+function getKey() {
+  try { return localStorage.getItem(KEY_NAME) || ""; } catch (e) { return ""; }
+}
+function setKey(v) {
+  try { v ? localStorage.setItem(KEY_NAME, v) : localStorage.removeItem(KEY_NAME); } catch (e) {}
+}
+
+function getSavedCards() {
+  try {
+    const raw = localStorage.getItem(SAVED_CARDS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function addSavedCard(card) {
+  const list = getSavedCards();
+  const newCard = { ...card, id: "card_" + Date.now() };
+  list.unshift(newCard);
+  try { localStorage.setItem(SAVED_CARDS_KEY, JSON.stringify(list)); } catch (e) {}
+  return newCard;
+}
+
+function removeSavedCard(id) {
+  const list = getSavedCards().filter((c) => c.id !== id);
+  try { localStorage.setItem(SAVED_CARDS_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+/* ---------- 建立圖卡 ---------- */
+function buildCard(card, opts = {}) {
+  const art = document.createElement("article");
+  art.className = "bg-white rounded-2xl overflow-hidden flex flex-col " +
+    (opts.isDetail ? "border-8 border-[#0B4F6C] pop-in" : "border-4 border-[#1A1A1A]");
+  art.tabIndex = -1;
+
+  if (opts.justCreated) {
+    const badge = document.createElement("div");
+    badge.className = "bg-[#0B4F6C] text-white text-[24px] font-black px-5 py-3";
+    badge.textContent = "剛剛為您翻譯好了（已自動存進首頁）";
+    art.appendChild(badge);
+  }
+
+  /* 圖卡最上方顯示對應的原始問題 */
+  if (card.question) {
+    const qHeader = document.createElement("div");
+    qHeader.className = "bg-[#F4F1EA] border-b-4 border-[#1A1A1A] px-6 py-4 flex items-start gap-3";
+
+    const qTag = document.createElement("span");
+    qTag.className = "flex-none px-3 py-1 bg-[#1A1A1A] text-white text-[18px] font-black rounded-lg mt-0.5";
+    qTag.textContent = "問題";
+
+    const qText = document.createElement("p");
+    qText.className = "text-[24px] font-black text-[#1A1A1A] leading-snug";
+    qText.textContent = card.question;
+
+    qHeader.appendChild(qTag);
+    qHeader.appendChild(qText);
+    art.appendChild(qHeader);
+  }
+
+  const imgWrap = document.createElement("div");
+  imgWrap.className = "relative bg-white border-b-4 border-[#1A1A1A] flex items-center justify-center";
+  imgWrap.style.aspectRatio = "1 / 1";
+  imgWrap.style.maxHeight = opts.isDetail ? "520px" : "420px";
+
+  const status = document.createElement("p");
+  status.className = "absolute inset-0 flex items-center justify-center text-[22px] font-bold text-[#3A3A3A] px-4 text-center";
+  status.textContent = opts.remote ? "圖片畫好中，請再等一下..." : "";
+
+  const img = document.createElement("img");
+  img.alt = (card.question || card.title) + "的示意圖";
+  img.className = "relative w-full h-full object-contain";
+  img.onload = () => status.remove();
+  img.onerror = () => {
+    img.remove();
+    status.textContent = opts.remote ? "圖片暫時沒畫出來，但下面的說明可以照著做。" : "（尚未放入圖片）";
+  };
+  img.src = opts.remote ? card.image : encodeURI(card.image);
+
+  imgWrap.appendChild(status);
+  imgWrap.appendChild(img);
+  art.appendChild(imgWrap);
+
+  const body = document.createElement("div");
+  body.className = "p-6 flex-1 flex flex-col gap-5";
+
+  const h3 = document.createElement("h3");
+  h3.className = "text-[28px] font-black leading-snug";
+  h3.textContent = card.title;
+  body.appendChild(h3);
+
+  const meta = document.createElement("p");
+  meta.className = "text-[22px] p-4 bg-[#FFF3C4] border-l-8 border-[#1A1A1A] rounded-r-lg";
+  meta.textContent = card.metaphor;
+  body.appendChild(meta);
+
+  const ol = document.createElement("ol");
+  ol.className = "flex flex-col gap-4";
+  (card.steps || []).slice(0, 3).forEach((s, i) => {
+    const li = document.createElement("li");
+    li.className = "flex items-start gap-4";
+    const n = document.createElement("span");
+    n.className = "flex-none w-11 h-11 rounded-full bg-[#1A1A1A] text-white text-[24px] font-black flex items-center justify-center";
+    n.textContent = i + 1;
+    const t = document.createElement("span");
+    t.className = "text-[22px] pt-1";
+    t.textContent = s;
+    li.appendChild(n);
+    li.appendChild(t);
+    ol.appendChild(li);
+  });
+  body.appendChild(ol);
+
+  /* 首頁圖卡底部附上「單獨放大查看」按鈕 */
+  if (!opts.isDetail) {
+    const openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.className = "mt-auto w-full min-h-[54px] px-4 text-[20px] font-bold text-[#0B4F6C] bg-[#F0F7FA] border-2 border-[#0B4F6C] rounded-xl hover:bg-[#0B4F6C] hover:text-white";
+    openBtn.textContent = "放大單獨看這張圖卡";
+    openBtn.addEventListener("click", () => {
+      openDetailView(card, { remote: opts.remote, isSaved: opts.isSaved, justCreated: false });
+    });
+    body.appendChild(openBtn);
+  }
+
+  art.appendChild(body);
+  return art;
+}
+
+/* ---------- 頁面切換控制（首頁 <-> 專屬解答頁面） ---------- */
+let currentDetailCard = null;
+
+function openDetailView(card, opts = {}) {
+  currentDetailCard = card;
+  const container = $("detailCardContainer");
+  container.innerHTML = "";
+  container.appendChild(buildCard(card, {
+    isDetail: true,
+    remote: opts.remote,
+    justCreated: opts.justCreated
+  }));
+
+  if (opts.isSaved && card.id) {
+    $("deleteDetailBtn").classList.remove("hidden");
+  } else {
+    $("deleteDetailBtn").classList.add("hidden");
+  }
+
+  $("homeView").classList.add("hidden");
+  $("detailView").classList.remove("hidden");
+  window.scrollTo(0, 0);
+  $("backTopBtn").focus({ preventScroll: true });
+}
+
+function showHomeView() {
+  currentDetailCard = null;
+  $("detailView").classList.add("hidden");
+  $("homeView").classList.remove("hidden");
+  renderAllHomeCards();
+  window.scrollTo(0, 0);
+}
+
+$("backTopBtn").addEventListener("click", showHomeView);
+$("backBottomBtn").addEventListener("click", showHomeView);
+
+$("deleteDetailBtn").addEventListener("click", () => {
+  if (!currentDetailCard || !currentDetailCard.id) return;
+  removeSavedCard(currentDetailCard.id);
+  showHomeView();
+});
+
+/* ---------- 渲染首頁圖卡（已保存圖卡 + 預設常見圖卡） ---------- */
+function renderAllHomeCards() {
+  const savedList = getSavedCards();
+  const savedSection = $("savedSection");
+  const savedGrid = $("savedGrid");
+  savedGrid.innerHTML = "";
+
+  if (savedList.length > 0) {
+    savedSection.classList.remove("hidden");
+    savedList.forEach((c) => {
+      savedGrid.appendChild(buildCard(c, { remote: true, isSaved: true }));
+    });
+  } else {
+    savedSection.classList.add("hidden");
+  }
+
+  const grid = $("cardGrid");
+  grid.innerHTML = "";
+  defaultCards.forEach((c) => {
+    grid.appendChild(buildCard(c, { remote: false, isSaved: false }));
+  });
+}
+
+/* ---------- API Key 對話框 ---------- */
+let keyResolver = null;
+
+function openKeyModal() {
+  return new Promise((resolve) => {
+    keyResolver = resolve;
+    $("keyInput").value = getKey();
+    $("keyInput").type = "password";
+    $("showKey").checked = false;
+    $("keyModal").classList.remove("hidden");
+    $("keyInput").focus();
+  });
+}
+function closeKeyModal(result) {
+  $("keyModal").classList.add("hidden");
+  if (keyResolver) { keyResolver(result); keyResolver = null; }
+}
+
+$("settingsBtn").addEventListener("click", () => openKeyModal());
+$("keySave").addEventListener("click", () => {
+  const v = $("keyInput").value.trim();
+  if (!v) { $("keyInput").focus(); return; }
+  setKey(v);
+  closeKeyModal(v);
+});
+$("keyCancel").addEventListener("click", () => closeKeyModal(""));
+$("keyClear").addEventListener("click", () => {
+  setKey("");
+  $("keyInput").value = "";
+  closeKeyModal("");
+});
+$("showKey").addEventListener("change", (e) => {
+  $("keyInput").type = e.target.checked ? "text" : "password";
+});
+$("keyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("keySave").click(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("keyModal").classList.contains("hidden")) closeKeyModal("");
+});
+
+/* ---------- 生成圖卡並跳轉專屬解答頁面 ---------- */
+function showError(msg) {
+  const box = $("errorBox");
+  box.textContent = msg;
+  box.classList.remove("hidden");
+}
+function clearError() { $("errorBox").classList.add("hidden"); }
+
+async function generate() {
+  clearError();
+  const q = $("question").value.trim();
+  if (!q) {
+    showError("請先在上面的框框裡，打字寫下您想學的事情喔。");
+    $("question").focus();
+    return;
+  }
+
+  let key = getKey();
+  if (!key) {
+    key = await openKeyModal();
+    if (!key) { showError("需要先設定 API Key，小幫手才能幫您翻譯。"); return; }
+  }
+
+  const btn = $("generateBtn");
+  btn.disabled = true;
+  $("loading").classList.remove("hidden");
+
+  try {
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(key);
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: "user", parts: [{ text: q }] }]
+      })
+    });
+
+    if (!res.ok) {
+      if (res.status === 400 || res.status === 403) {
+        throw new Error("API Key 好像不正確，請點右上角「設定 API Key」重新輸入。");
+      }
+      if (res.status === 429) {
+        throw new Error("今天問的次數太多了，請稍後再試一次。");
+      }
+      throw new Error("小幫手暫時沒回應（錯誤代碼 " + res.status + "），請稍後再試。");
+    }
+
+    const json = await res.json();
+    let text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+    text = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+
+    let data;
+    try { data = JSON.parse(text); }
+    catch (e) { throw new Error("小幫手的回答看不懂，請換個說法再問一次。"); }
+
+    if (!data.title || !data.metaphor || !Array.isArray(data.steps) || !data.image_prompt) {
+      throw new Error("小幫手的回答不完整，請再按一次「幫我翻譯成圖卡」。");
+    }
+
+    const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(data.image_prompt)}?width=512&height=512&nologo=true`;
+    const savedCard = addSavedCard({
+      question: q,
+      title: data.title,
+      metaphor: data.metaphor,
+      steps: data.steps,
+      image: imageUrl
+    });
+
+    $("question").value = "";
+    openDetailView(savedCard, { remote: true, isSaved: true, justCreated: true });
+  } catch (err) {
+    if (err instanceof TypeError) {
+      showError("連不上網路，請確認網路正常後再試一次。");
+    } else {
+      showError(err.message || "發生問題了，請再試一次。");
+    }
+  } finally {
+    btn.disabled = false;
+    $("loading").classList.add("hidden");
+  }
+}
+
+$("generateBtn").addEventListener("click", generate);
+
+renderAllHomeCards();
+</script>
+</body>
+</html>
